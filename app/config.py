@@ -28,12 +28,6 @@ class Settings(BaseSettings):
     iaf_credits_per_month: int = 10
     iaf_credits_per_year: int = 30
     iaf_cache_days: int = 30
-    # Local browser verification uses a separate persistent login, never a stored password.
-    iaf_browser_enabled: bool = False
-    iaf_browser_profile: Path = ROOT / ".local" / "iaf-browser"
-    iaf_browser_cache_days: int = 7
-    iaf_browser_monthly_limit: int = 10
-    iaf_browser_yearly_limit: int = 30
 
     # NABL's public lab search and certificate check on nabl-india.org (no key needed).
     nabl_live: bool = True

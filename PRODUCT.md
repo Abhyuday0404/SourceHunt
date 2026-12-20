@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 
 web
@@ -34,7 +32,7 @@ Indian industrial procurement. Certificates in play: ISO management-system certi
 - Selected supplier map: clicking a supplier updates a Google Maps iframe above its details, in a 350px right column above 740px and stacked below the supplier list on smaller screens. Browser embeds request zoom 17 and require no configured Maps API key; the external embed remains a best-effort dependency.
 - Location evidence: `GET /suppliers/{id}/location` prefers published business coordinates, then a supplier map embed, then a published plant/street address, then a business-name/location search. Published coordinates/embeds are labeled "Published location"; address/name searches are labeled "Maps search" and do not promise an exact pin. The supplier address and source link are shown when available. No city-center substitute or invented coordinates are used.
 - Direct contact: published email and phone links open installed mail/calling apps; missing methods show as unavailable. No RFQ draft or quotation interface.
-- No-API IAF workflow: the local browser worker uses a persistent interactive IAF login to check top suppliers automatically, matching company and location before saving active certificate details with source links. Login/OTP and access limits pause checks. Data sources provides Connect IAF and Check connection controls. Manual recorded checks remain available and distinguishable from browser/API results. This is a single-account local prototype; shared/commercial data redistribution requires appropriate authorization.
+- No-API IAF workflow: the user looks a certificate up on the IAF website and records the result with a note. These manual checks are labelled separately from API results.
 - Navigation: Discover suppliers, Saved searches, and Data sources; the product name is Supplier Search.
 - Reference tables (NABCB, NABL, BIS Quality Control Order) are loaded from CSV; an empty table means "not checked", never "not accredited".
 - Undecided: authentication and multi-user history.

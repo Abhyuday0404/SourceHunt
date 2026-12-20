@@ -117,7 +117,6 @@
     manual_bis: "BIS · checked by you",
     manual_nabl: "NABL · checked by you",
     iaf_api: "IAF CertSearch",
-    iaf_browser: "IAF CertSearch website · automatic check",
     marketplace_index: "Indexed marketplace listing · claim only",
     iaf_bulk: "IAF CertSearch (bulk match)",
     nabl_live: "NABL website (nabl-india.org)",
@@ -465,41 +464,12 @@
   }
 
   /* reference data */
-  async function connectIAF(action) {
-    const note = $("#iaf-browser-note");
-    const buttons = document.querySelectorAll("[data-iaf-control]");
-    buttons.forEach((button) => { button.disabled = true; });
-    if (note) note.textContent = action === "connect" ? "Opening the IAF browser. Sign in there and complete OTP if requested." : "Checking the IAF login…";
-    try {
-      const result = await api(`/iaf-browser/${action}`, { method: "POST" });
-      if (state.health) state.health.iaf_browser = result;
-      if (state.view === "data") renderView();
-    } catch (error) {
-      if (note) note.textContent = error.message;
-    } finally {
-      buttons.forEach((button) => { button.disabled = false; });
-    }
-  }
-
-  async function checkCurrentIAF() {
-    const button = $("#iaf-current-check"), note = $("#iaf-browser-note");
-    button.disabled = true;
-    note.textContent = "Checking the top suppliers on IAF. This can take a few minutes…";
-    try {
-      const result = await api(`/runs/${state.runId}/iaf-browser-check`, { method: "POST" });
-      state.results = result.results;
-      note.textContent = result.checks.map((check) => `${check.supplier}: ${check.detail}`).join(" ");
-    } catch (error) { note.textContent = error.message; }
-    finally { button.disabled = false; }
-  }
-
   function renderData() {
     const h = state.health;
     if (!h) return el("p", { class: "fine" }, "Loading the status of the reference data…");
     const t = h.tables;
     const src = h.sources || {};
     const meta = h.meta || {};
-    const browser = h.iaf_browser || { enabled: false, status: "disabled" };
     const mode = (text, kind) => el("span", { class: `mode${kind ? ` is-${kind}` : ""}` }, text);
     const row = (name, proves, status, badge) => el("tr", {}, el("td", {}, name), el("td", {}, proves), el("td", {}, status), el("td", {}, badge));
     const when = ["nabcb", "bis"].filter((k) => meta[k]).map((k) => `${k === "bis" ? "BIS" : "NABCB"} ${ago(meta[k].fetched_at)}`);
@@ -509,15 +479,9 @@
     notes.push(`${t.suppliers} supplier${t.suppliers === 1 ? "" : "s"} saved.`);
     return el("div", { class: "stack" },
       el("section", { class: "panel no-api" },
-        el("div", { class: "panel-head" }, el("h2", {}, "IAF verification without an API"), el("span", { class: `mode${browser.status === "ready" ? " is-auto" : ""}` }, browser.status === "ready" ? "Connected" : "Connect your account")),
+        el("div", { class: "panel-head" }, el("h2", {}, "IAF verification without an API")),
         el("div", { class: "no-api-body" },
-          el("p", {}, "Connect your IAF account to check your top suppliers during each search. The app matches the company and location, then saves active certificate details and source links."),
-          el("p", { class: "fine" }, "Sign in in the separate IAF browser and complete OTP if requested. Your login session stays on this computer. If it expires, checks pause until you reconnect."),
-          el("div", { class: "ref-actions" },
-            el("button", { type: "button", class: "btn btn-primary btn-small", "data-iaf-control": "connect", disabled: !browser.enabled, onclick: () => connectIAF("connect") }, "Connect IAF"),
-            el("button", { type: "button", class: "btn btn-small", "data-iaf-control": "check", disabled: !browser.enabled, onclick: () => connectIAF("check-session") }, "Check connection")),
-          state.runId ? el("button", { id: "iaf-current-check", type: "button", class: "btn btn-small", disabled: !browser.enabled, onclick: checkCurrentIAF }, "Check current suppliers on IAF") : null,
-          el("p", { id: "iaf-browser-note", class: "fine", role: "status", "aria-live": "polite" }, browser.enabled ? browser.detail : "Browser verification is disabled. Enable IAF_BROWSER_ENABLED in the local server configuration."),
+          el("p", {}, "Search the IAF website yourself, then record what you found in a supplier's Certificates tab under Check on IAF without an API."),
           el("p", { class: "fine" }, "The published free plan includes 10 company profiles per month, capped at 30 per year, with 7-day access. Search suggestions are free; opening a profile uses the allowance. Your account shows the current limits."),
           el("a", { class: "btn btn-primary btn-small", href: "https://www.iafcertsearch.org", target: "_blank", rel: "noopener noreferrer" }, "Open IAF CertSearch", icon("external")),
           el("a", { class: "text-link", href: "https://www.iafcertsearch.org/plans", target: "_blank", rel: "noopener noreferrer" }, "Check current access limits", icon("arrow")),
@@ -539,7 +503,7 @@
             row("BIS products", "Product is under a Quality Control Order.", t.qco_products ? `${t.qco_products} products saved; licences are checked by hand` : "Not loaded", t.qco_products ? mode("Manual", "warn") : mode("Not loaded", "warn")),
             row("NABL", "A lab is accredited, by number or name.", src.nabl_live ? "Live check on nabl-india.org" : t.nabl_labs ? `${t.nabl_labs} labs saved` : "Manual lookup", src.nabl_live ? mode("Automatic", "auto") : mode("Manual", "warn")),
             row("TÜV Rheinland Certipedia", "ISO and IATF certificates from TÜV Rheinland.", src.certipedia ? "Live check, no credits used" : "Off", src.certipedia ? mode("Automatic", "auto") : mode("Off", "off")),
-            row("IAF CertSearch", "ISO certificates from accredited bodies.", browser.enabled ? browser.detail : h.iaf_configured ? `${h.iaf_credits_left.month} API credits left this month` : "Website lookup — no API needed", browser.enabled ? mode(browser.status === "ready" ? "Connected" : "Needs attention", browser.status === "ready" ? "auto" : "warn") : h.iaf_configured ? mode("Automatic", "auto") : mode("Website lookup"))))),
+            row("IAF CertSearch", "ISO certificates from accredited bodies.", h.iaf_configured ? `${h.iaf_credits_left.month} API credits left this month` : "Website lookup — no API needed", h.iaf_configured ? mode("Automatic", "auto") : mode("Website lookup"))))),
         el("div", { class: "ref-actions" },
           el("button", { class: "btn", id: "ref-update", type: "button", onclick: refreshReference }, icon("refresh"), "Update from official sites")),
         el("p", { class: "ref-note", id: "ref-note", role: "status", "aria-live": "polite" }, notes.join(" "))),
@@ -900,13 +864,11 @@
         el("div", { class: "cert-top" }, el("span", { class: "cert-std" }, c.standard), statusChip(c, false)),
         crow("Number", c.number ? el("span", { class: "num" }, c.number) : "Not published"),
         crow("Issued by", c.issuer || "Not named"),
-        c.method === "iaf_browser" ? crow("Expiry", c.expiry || "Not displayed by IAF") : null,
-        c.method === "iaf_browser" && c.scope ? crow("Scope", c.scope) : null,
         crow("Checked", c.checked_at
           ? `${day(c.checked_at)}${c.method && c.method !== "no_route" ? ` · ${METHOD_TEXT[c.method] || c.method}` : ""}`
           : "Not checked"),
         c.note ? crow("Result", c.note.replace(/no IAF API; confirm it with the IAF bulk match \(Download supplier list, then IAF's free trial\)/g, "use the free IAF website lookup below and record your result")) : null,
-        src ? crow("Source", el("a", { href: src, target: "_blank", rel: "noopener noreferrer" }, c.method === "iaf_browser" ? "IAF certificate page " : ["indiamart.com", "tradeindia.com", "exportersindia.com"].includes(domain(src)) ? "Marketplace listing " : "Supplier's page ", icon("external")))
+        src ? crow("Source", el("a", { href: src, target: "_blank", rel: "noopener noreferrer" }, ["indiamart.com", "tradeindia.com", "exportersindia.com"].includes(domain(src)) ? "Marketplace listing " : "Supplier's page ", icon("external")))
           : SOURCE_TEXT[c.source_url] ? crow("Source", SOURCE_TEXT[c.source_url]) : null,
         /\b(?:ISO|IATF|AS\s?9100)\b/i.test(c.standard) ? manualIafCheck(s, c) : null));
     }

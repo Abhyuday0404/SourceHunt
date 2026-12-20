@@ -153,17 +153,6 @@ CREATE TABLE IF NOT EXISTS iaf_usage (
     credits INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS iaf_browser_cache (
-    key TEXT PRIMARY KEY,
-    response TEXT NOT NULL,
-    fetched_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS iaf_browser_usage (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    company TEXT NOT NULL,
-    used_at TEXT NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS nabl_cache (
     key TEXT PRIMARY KEY,
     response TEXT NOT NULL,

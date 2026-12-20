@@ -12,7 +12,6 @@ def isolated_env(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "exa_mcp_url", "")
     monkeypatch.setattr(settings, "iaf_api_url", "")
     monkeypatch.setattr(settings, "iaf_api_key", "")
-    monkeypatch.setattr(settings, "iaf_browser_enabled", False)
     monkeypatch.setattr(settings, "nabl_live", False)
     monkeypatch.setattr(settings, "certipedia_enabled", False)
     monkeypatch.setattr(settings, "llm_provider", "ollama")

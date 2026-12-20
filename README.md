@@ -1,4 +1,6 @@
-# SourceHunt (suppliersearch)
+# SourceHunt
+
+Built by [Abhyuday Rakam](https://github.com/Abhyuday0404) and Omkar Mahindrakar.
 
 SourceHunt helps you answer one question: *"I need steel rods in Vadodara. Which manufacturer should I contact?"*
 
@@ -50,11 +52,7 @@ access option and official source link, see [docs/DATA_ACCESS.md](docs/DATA_ACCE
 | BIS licence | licence number format, and whether the product is under a Quality Control Order (bis.gov.in) | partly: there is no public lookup for the licence itself |
 | Capacity, lead time, price | the supplier's reply to your quote request | never guessed |
 
-**IAF checks in a local browser:** set `IAF_BROWSER_ENABLED=true`, install Chromium with
-`python -m playwright install chromium`, and connect your IAF account from Data sources. New searches then check the
-top suppliers using your saved browser login. If IAF asks for a login, an OTP or hits a limit, the checks pause. No
-password is saved in the settings. This is a local prototype, not a shared service. Setup, rules and limits are in
-[docs/IAF_BROWSER.md](docs/IAF_BROWSER.md). IndiaMART names still come only from search results, not from crawling
+IndiaMART names come only from search results, not from crawling
 IndiaMART.
 
 ## How it works
@@ -91,7 +89,7 @@ request ──► read the order (LLM) ──► QCO check ──► Discovery a
 |---|---|---|
 | NABCB list | the body that issued the certificate is accredited in India, **for that scheme** (Quality, Environmental, ...) | copied from nabcb.qci.org.in and checked locally. Not being on the list does **not** mean fake: the body may be accredited abroad |
 | IAF CertSearch API | the company holds the certificate, and the number matches the record | only for the top `VERIFY_TOP_K` suppliers. Results are cached and the number of calls is capped. Needs your IAF key |
-| IAF bulk match (no API) | the same as the API, using IAF's "Import Company Data" and Companies list export | needs IAF's paid business plan. `iaf-export` writes the CSV, you upload it on IAF, and `iaf-import` reads the export back. Steps and email drafts: `docs/IAF_ACCESS_PLAN.md`. Not yet tried with a real IAF file |
+| IAF bulk match (no API) | the same as the API, using IAF's "Import Company Data" and Companies list export | needs IAF's paid business plan. `iaf-export` writes the CSV, you upload it on IAF, and `iaf-import` reads the export back. Not yet tried with a real IAF file |
 | IndiaMART | nothing; it only gives seller names | names from web search results are used as leads, and the company's own website is what gets read. Turn off with `MARKETPLACE_LEADS=false` |
 | BIS list | whether the product is under a Quality Control Order, so a BIS licence may be needed | copied from bis.gov.in. Products that were removed from the list are left out |
 | NABL | a lab claim is backed by a current NABL accreditation | checked live on nabl-india.org by certificate number (TC-/CC-/MC-) or lab name. One request a second, cached for 30 days, contact details not saved. A number that belongs to another organisation does not count. If the site is down, a loaded CSV is used, and if there is none, a manual follow-up is created. Turn off with `NABL_LIVE=false` |
@@ -101,13 +99,14 @@ Capacity, lead time and price are never scored or guessed. They stay `unknown un
 
 ## Setup
 
-The app uses the shared virtual environment one folder up (`..\.venv`), which already has FastAPI, LangGraph, Ollama
-and Exa. In a new environment, run `pip install -r requirements.txt`.
+You need Python 3.12 and [Ollama](https://ollama.com).
 
 ```bash
-cd suppliersearch
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
 copy .env.example .env      # Exa needs no key; add the IAF keys when you have them
-..\.venv\Scripts\python.exe -m app.cli init
+python -m app.cli init
 ```
 
 Download the model once: `ollama pull qwen3.5:4b`. Keep thinking off (`OLLAMA_REASONING=false`). With it on, one
@@ -120,7 +119,7 @@ are read from their official pages. Load both with one command, or with the "Upd
 the app's left panel:
 
 ```bash
-..\.venv\Scripts\python.exe -m app.cli refresh          # or: refresh nabcb / refresh bis
+python -m app.cli refresh          # or: refresh nabcb / refresh bis
 ```
 
 | Table | Source page | What is loaded |
@@ -141,9 +140,9 @@ An empty table means "not checked" and is shown that way. It never means "not ac
 You can also add discovery leads: unverified company names that the discovery agent will look up and read.
 
 ```bash
-..\.venv\Scripts\python.exe -m app.cli load leads data\leads.csv
-..\.venv\Scripts\python.exe -m app.cli load epc   eepc_catalogue.pdf          # uses the LLM, best effort
-..\.venv\Scripts\python.exe -m app.cli load mca   company_master.csv --state Gujarat --city Vadodara --keywords steel,metal
+python -m app.cli load leads data\leads.csv
+python -m app.cli load epc   eepc_catalogue.pdf          # uses the LLM, best effort
+python -m app.cli load mca   company_master.csv --state Gujarat --city Vadodara --keywords steel,metal
 ```
 
 ## Run it
@@ -151,13 +150,13 @@ You can also add discovery leads: unverified company names that the discovery ag
 From the command line:
 
 ```bash
-..\.venv\Scripts\python.exe -m app.cli run "steel rods in Vadodara"
+python -m app.cli run "steel rods in Vadodara"
 ```
 
 Web app and API (one server):
 
 ```bash
-..\.venv\Scripts\python.exe -m app.cli serve
+python -m app.cli serve
 ```
 
 Open http://127.0.0.1:8000 for the app; the API docs are at http://127.0.0.1:8000/docs. Type what you need, for
@@ -175,7 +174,7 @@ While it works, you see live progress. When it is done, you get:
 A search takes several minutes. It keeps running if you close the page; open it again from "Recent searches".
 
 The web app is plain HTML, CSS and JavaScript in `ui/`, with no build step. `PRODUCT.md` describes the product and
-`DESIGN.md` the visual design (made with the [Impeccable](https://impeccable.style) design skill in `.claude/skills/`).
+`DESIGN.md` the visual design.
 
 | Endpoint | What it does |
 |---|---|
@@ -201,10 +200,10 @@ the same website is not fetched twice.
 ## Tests
 
 ```bash
-..\.venv\Scripts\python.exe -m pytest -q
+python -m pytest -q
 ```
 
-70 tests cover:
+125 tests cover:
 
 - matching company names
 - dropping facts that are not in the page text, including the GST/IEC and IS-standard mix-ups seen on real

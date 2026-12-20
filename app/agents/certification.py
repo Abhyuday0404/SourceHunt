@@ -278,13 +278,6 @@ def build_tools(supplier_id: int, iaf_enabled: bool) -> list:
 
 def run_certification(run_id: int, supplier_id: int, iaf_enabled: bool) -> None:
     sup = get_supplier(supplier_id)
-    if settings.iaf_browser_enabled and iaf_enabled:
-        from ..iaf_browser import apply_result, worker
-        result = worker.lookup(sup)
-        saved = apply_result(supplier_id, result)
-        log_event(run_id, "certification", f"{sup['name']}: IAF website {result['status']}; "
-                  f"{saved} certificate(s) saved. {result['detail']}")
-        sup = get_supplier(supplier_id)
     if not sup["certifications"]:
         log_event(run_id, "certification", f"{sup['name']}: no certificate claims to check")
         return

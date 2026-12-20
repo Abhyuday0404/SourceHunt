@@ -4,7 +4,7 @@ import tempfile
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -15,7 +15,6 @@ from .config import ROOT, settings
 from .db import connect, init_db, now
 from .iaf import IAFClient
 from .iaf_bulk import apply_export, export_companies
-from .iaf_browser import worker as iaf_browser, apply_result as apply_browser_result
 from .llm import llm_status, model_name, use_openai
 from .models import OrderRequest, RunRequest
 from .orders import clarifying_question, parse_order
@@ -36,7 +35,6 @@ async def lifespan(app: FastAPI):
     init_db()
     fail_stale_runs()
     yield
-    iaf_browser.close()
 
 
 app = FastAPI(title="Supplier search agent", lifespan=lifespan)
@@ -56,7 +54,6 @@ def health() -> dict:
             "ollama_reachable": llm["reachable"], "model": model_name(), "model_installed": llm["installed"],
             "exa_configured": bool(settings.exa_mcp_url), "iaf_configured": IAFClient().configured(),
             "iaf_credits_left": {"month": month_left, "year": year_left}, "tables": registry.stats(),
-            "iaf_browser": iaf_browser.status(),
             "meta": registry.get_meta(),
             "sources": {"nabl_live": settings.nabl_live, "marketplace_leads": settings.marketplace_leads,
                         "certipedia": settings.certipedia_enabled,
@@ -169,59 +166,6 @@ def supplier_location(supplier_id: int) -> dict:
     if not sup:
         raise HTTPException(404, "unknown supplier")
     return locate_supplier(sup)
-
-
-def require_local_browser(request: Request) -> None:
-    """The browser holds one person's session, so it is never a public/shared API."""
-    local = {"127.0.0.1", "::1", "localhost"}
-    if not request.client or request.client.host not in local or request.url.hostname not in local:
-        raise HTTPException(403, "IAF browser controls are available only on localhost")
-    origin = request.headers.get("origin")
-    if origin and origin.rstrip("/") != str(request.base_url).rstrip("/"):
-        raise HTTPException(403, "Cross-origin browser controls are not allowed")
-    if request.headers.get("sec-fetch-site") == "cross-site":
-        raise HTTPException(403, "Cross-site browser controls are not allowed")
-    if not settings.iaf_browser_enabled:
-        raise HTTPException(409, "Enable IAF_BROWSER_ENABLED in your local configuration first")
-
-
-@app.get("/iaf-browser/status")
-def iaf_browser_status() -> dict:
-    return iaf_browser.status()
-
-
-@app.post("/iaf-browser/connect")
-def iaf_browser_connect(request: Request) -> dict:
-    require_local_browser(request)
-    return iaf_browser.session(interactive=True)
-
-
-@app.post("/iaf-browser/check-session")
-def iaf_browser_check(request: Request) -> dict:
-    require_local_browser(request)
-    return iaf_browser.session()
-
-
-@app.post("/runs/{run_id}/iaf-browser-check")
-def iaf_browser_run(run_id: int, request: Request) -> dict:
-    require_local_browser(request)
-    res = build_results(run_id)
-    if not res:
-        raise HTTPException(404, "unknown run")
-    if res["run"]["status"] != "done":
-        raise HTTPException(409, "Wait for this supplier search to finish first")
-
-    from .db import log_event
-    checks = []
-    for sup in res["suppliers"][:settings.verify_top_k]:
-        result = iaf_browser.lookup(sup)
-        apply_browser_result(sup["supplier_id"], result)
-        checks.append({"supplier": sup["name"], **result})
-        log_event(run_id, "certification", f"IAF website: {sup['name']}: {result['status']}. {result['detail']}")
-        if result["status"] in ("login_required", "challenge_required", "access_limited", "budget_exhausted", "error"):
-            break
-    refinalize(run_id)
-    return {"results": build_results(run_id), "checks": checks}
 
 
 class ReplyCert(BaseModel):

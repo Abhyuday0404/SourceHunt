@@ -4,12 +4,6 @@ Reviewed 4 November 2026.
 
 ## IAF: practical no-API workflow
 
-Update 5 November 2026: the local prototype now also has an opt-in browser worker
-that checks logged-in IAF website results automatically for the top suppliers.
-See [IAF_BROWSER.md](IAF_BROWSER.md) for setup, session handling, matching rules,
-limits and the distinction from shared/commercial redistribution. The manual
-workflow below remains available when that worker is disabled or paused.
-
 IAF's free website account is the practical route for a small project. The current
 plans page lists 10 company profiles per month, capped at 30 annually, with seven
 days of access to unlocked profiles. Search suggestions do not consume verification
